@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Scanner & Generator</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif; margin: 0; padding: 0;
+      background: linear-gradient(135deg,#7f00ff,#e100ff);
+      color: white; text-align: center;
+    }
+    h1 { margin: 20px 0; }
+    .card {
+      background: white; color: black; margin: 15px; padding: 15px;
+      border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    button {
+      background: #7f00ff; color: white; border: none; padding: 10px 15px;
+      margin: 8px; border-radius: 8px; font-size: 16px; cursor: pointer;
+    }
+    input {
+      width: 90%; padding: 8px; margin: 5px;
+      border-radius: 8px; border: 1px solid #ccc;
+    }
+    canvas, img { margin: 10px auto; display: block; }
+    a.download { display: block; margin-top: 10px; color: blue; }
+  </style>
+</head>
+<body>
+
+  <h1>📱 QR Tool</h1>
+
+  <!-- Scanner Section -->
+  <div class="card">
+    <h2>🔎 Scan QR Code</h2>
+    <div id="reader" style="width:100%;"></div>
+    <p id="scan-result">Result will appear here...</p>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+
+  <!-- QR Code Generator -->
+  <div class="card">
+    <h2>📝 Generate QR Code</h2>
+    <input type="text" id="name" placeholder="Enter Name">
+    <input type="email" id="email" placeholder="Enter Email">
+    <input type="tel" id="phone" placeholder="Enter Phone Number">
+    <input type="url" id="website" placeholder="Enter Website">
+    <input type="url" id="social" placeholder="Enter Social Media Link">
+    <button onclick="generateQR()">Generate QR</button>
+    <canvas id="qrCanvas"></canvas>
+    <a id="qrDownload" class="download" download="qrcode.png">⬇️ Download QR</a>
+  </div>
+
+<script>
+  // ✅ QR Scanner (Camera)
+  function onScanSuccess(decodedText) {
+    showResult(decodedText);
+  }
+
+  function showResult(decodedText) {
+    let resultBox = document.getElementById("scan-result");
+    if (decodedText.startsWith("http://") || decodedText.startsWith("https://")) {
+      resultBox.innerHTML = `✅ Result: <a href="${decodedText}" target="_blank">${decodedText}</a>`;
+    } else {
+      resultBox.innerText = "✅ Result: " + decodedText;
+    }
+  }
+
+  const html5QrCode = new Html5Qrcode("reader");
+  Html5Qrcode.getCameras().then(devices => {
+    if (devices && devices.length) {
+      html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, onScanSuccess);
+    }
+  });
+
+  // ✅ Scan from Gallery Image
+  document.getElementById("fileInput").addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const qrFromFile = new Html5Qrcode(/* temp element id */"reader");
+    qrFromFile.scanFile(file, true)
+      .then(decodedText => {
+        showResult(decodedText);
+      })
+      .catch(err => {
+        document.getElementById("scan-result").innerText = "❌ No QR code found in image.";
+      });
+  });
+
+  // ✅ QR Generator with Multiple Fields
+  function generateQR() {
+    let name = document.getElementById("name").value;
+    let email = document.getElementById("email").value;
+    let phone = document.getElementById("phone").value;
+    let website = document.getElementById("website").value;
+    let social = document.getElementById("social").value;
+
+    if (!name && !email && !phone && !website && !social) {
+      return alert("Please enter at least one field!");
+    }
+
+    let qrContent = `Name: ${name}\nEmail: ${email}\nPhone: ${phone}\nWebsite: ${website}\nSocial: ${social}`;
+
+    QRCode.toCanvas(document.getElementById("qrCanvas"), qrContent, { width: 200 }, function (error) {
+      if (error) alert(error);
+      else {
+        let canvas = document.getElementById("qrCanvas");
+        document.getElementById("qrDownload").href = canvas.toDataURL();
+      }
+    });
+  }
+</script>
+</body>
+</html>
